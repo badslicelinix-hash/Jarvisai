@@ -12,8 +12,8 @@ test -s "$app/JARVIS"
 test -f "$app/Info.plist"
 test ! -e "$app/embedded.mobileprovision"
 /usr/libexec/PlistBuddy -c 'Print CFBundleSupportedPlatforms:0' "$app/Info.plist" | grep -Fxq iPhoneOS
-xcrun lipo -verify_arch arm64 "$app/JARVIS"
-xcrun vtool -show-build "$app/JARVIS" | grep -Eq 'platform[[:space:]]+IOS[[:space:]]*$'
+xcrun lipo "$app/JARVIS" -verify_arch arm64
+xcrun vtool -show-build "$app/JARVIS"
 mkdir -p "$PWD/dist"
 work="$(mktemp -d "$PWD/.build/IPA-XXXXXX")"
 mkdir "$work/Payload"

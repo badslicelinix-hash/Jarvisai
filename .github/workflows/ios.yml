@@ -34,9 +34,6 @@ jobs:
       - name: Testar núcleo Swift
         if: always()
         run: bash Scripts/diagnostico_ci.sh swift test
-      - name: Compilar os alvos de teste
+      - name: Executar testes no simulador de iPhone
         if: success()
-        run: |
-          bash Scripts/diagnostico_ci.sh xcodebuild -quiet -project JARVIS.xcodeproj -scheme JARVIS \
-            -configuration Debug -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath "$PWD/.build/Testes" CODE_SIGNING_ALLOWED=NO build-for-testing
+        run: bash Scripts/diagnostico_ci.sh bash Scripts/testes_ios.sh
