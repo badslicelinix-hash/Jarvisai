@@ -1,0 +1,54 @@
+name: Guardar IPA em rascunho
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Número da execução de Compilar JARVIS para iPhone
+        required: true
+        type: string
+permissions:
+  actions: read
+  contents: write
+jobs:
+  guardar:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Obter a ferramenta de verificação
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          sparse-checkout: Scripts
+      - name: Verificar origem, integridade e plataforma
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$RUN_ID" =~ ^[0-9]{5,18}$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" > "$RUNNER_TEMP/run.json"
+          jq -e --arg repo "$GITHUB_REPOSITORY" '
+            .path == ".github/workflows/ios.yml" and .event == "workflow_dispatch" and
+            .head_branch == "main" and .head_repository.full_name == $repo
+          ' "$RUNNER_TEMP/run.json" >/dev/null
+          head="$(jq -er '.head_sha' "$RUNNER_TEMP/run.json")"
+          [[ "$head" =~ ^[0-9a-f]{40}$ ]]
+          gh run download "$RUN_ID" -n JARVIS-iPhone -D dist
+          python3 Scripts/validar_ipa.py dist/JARVIS.ipa
+          hash="$(sha256sum dist/JARVIS.ipa | cut -d ' ' -f 1)"
+          [[ "$hash" == "$(cut -d ' ' -f 1 dist/JARVIS.ipa.sha256)" ]]
+          echo "$hash  JARVIS.ipa" > dist/JARVIS.ipa.sha256
+          echo "ORIGIN_SHA=$head" >> "$GITHUB_ENV"
+          echo "IPA_SHA=$hash" >> "$GITHUB_ENV"
+      - name: Criar rascunho sem publicar uma versão
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release create "ios-$RUN_ID" dist/JARVIS.ipa dist/JARVIS.ipa.sha256 \
+            --draft --target "$ORIGIN_SHA" --title "JARVIS para iPhone · $RUN_ID" \
+            --notes "IPA nativo arm64 sem assinatura. É necessário assinar o app para instalá-lo. SHA-256 $IPA_SHA. Compilação $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$RUN_ID"
