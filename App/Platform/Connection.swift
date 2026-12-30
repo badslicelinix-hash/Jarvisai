@@ -46,6 +46,7 @@ extension AssistantStore {
                     state.preferences.liveModel = liveModel
                     state.preferences.voice = voice
                     state.preferences.useGemini = true
+                    state.hub.lastKeyTest = Date()
                     state.record(Trace(tool: .checkKey, result: .ok, approved: true, disclosure: .validation))
                 }
                 if !saved {
@@ -77,6 +78,7 @@ extension AssistantStore {
                 self.keyAvailable = false
                 if self.update({ db in
                     db.preferences.useGemini = false
+                    db.hub.lastKeyTest = nil
                     db.preferences.useLive = false
                     db.preferences.shareHistory = false
                     db.preferences.shareMemory = false

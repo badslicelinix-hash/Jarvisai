@@ -21,7 +21,7 @@ jobs:
       - name: Compilar e conferir IPA
         run: |
           chmod +x Scripts/*.sh
-          ./Scripts/gerar_ipa.sh
+          bash Scripts/diagnostico_ci.sh ./Scripts/gerar_ipa.sh
       - name: Disponibilizar JARVIS.ipa
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -33,10 +33,10 @@ jobs:
           retention-days: 7
       - name: Testar núcleo Swift
         if: always()
-        run: swift test
+        run: bash Scripts/diagnostico_ci.sh swift test
       - name: Compilar os alvos de teste
-        if: always()
+        if: success()
         run: |
-          xcodebuild -quiet -project JARVIS.xcodeproj -scheme JARVIS \
+          bash Scripts/diagnostico_ci.sh xcodebuild -quiet -project JARVIS.xcodeproj -scheme JARVIS \
             -configuration Debug -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$PWD/.build/Testes" CODE_SIGNING_ALLOWED=NO build-for-testing

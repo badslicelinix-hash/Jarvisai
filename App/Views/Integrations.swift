@@ -8,10 +8,15 @@ struct IntegrationsScreen: View {
         Page(store, "Integrações") {
             Eyebrow("Inteligência")
             MenuLine("sparkles", "Google Gemini", store.cloudEnabled ? "Ativo · " + store.preferences.model : "Conversas, pesquisa e voz ao vivo") { store.show(.setup) }
+            if let verified = store.db.hub.lastKeyTest {
+                Hint("Última validação do modelo de texto · " + LocalDate.label(verified))
+            }
             if store.privateMode { Hint("As integrações externas ficam bloqueadas durante a sessão privada.", color: Palette.warning) }
             Eyebrow("Serviços")
             MenuLine("lightbulb", "Home Assistant", store.db.hub.lights.server.isEmpty ? "Configurar iluminação" : "Luzes, grupos e cenas") { store.show(.lights) }
+            #if !JARVIS_NO_SPOTIFY
             MenuLine("music.note", "Spotify", "Conta e controles manuais") { store.show(.spotify) }
+            #endif
             MenuLine("chart.bar", "Nubank e extratos", "Importação local · sem vínculo bancário") { store.show(.statement) }
             MenuLine("calendar", "JARVIS Planner", "Dados locais · sem conta externa") { store.show(.planner) }
             MenuLine("location", "Localização", "Solicitar apenas uma leitura") { store.show(.location) }

@@ -149,7 +149,7 @@ struct AbilitiesScreen: View {
                 Text("Todos os agentes").tag(Agent?.none)
                 ForEach(Agent.allCases) { agent in Text(agent.rawValue).tag(Optional(agent)) }
             }.pickerStyle(.menu).formField()
-            ForEach(filter?.capabilities ?? Tool.allCases) { tool in
+            ForEach(filter?.capabilities ?? Tool.available) { tool in
                 entry(tool)
             }
         }

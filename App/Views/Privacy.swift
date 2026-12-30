@@ -55,7 +55,7 @@ struct PrivacyScreen: View {
                     #endif
                 }
                 ActionButton("Exportar dados em JSON", "square.and.arrow.up", primary: false) { beginExport() }
-                Hint("O arquivo inclui notas, preferências, conversas, projetos, tarefas e históricos, mesmo de categorias ocultas. Não inclui a chave, imagens ou áudio. Escolha um local protegido.")
+                Hint("O JSON contém textos, histórico, perfil físico, agenda, finanças e configurações, mesmo de categorias ocultas. Credenciais do Keychain, imagens e áudio ficam fora. Guarde o arquivo em local protegido.")
                 ActionButton("Apagar conversas", "trash", dangerous: true) {
                     store.ask("Apagar todas as conversas?", "Memórias e projetos salvos separadamente serão mantidos.", action: "Apagar", destructive: true) {
                         store.stopVoice(); store.cancelJob(); store.newThread(open: false)

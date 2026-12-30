@@ -301,7 +301,7 @@ enum WorkKind: String { case thinking = "Pensando", searching = "Pesquisando", e
 
     func clearAll() {
         guard !privateMode, !deviceBusy, !blockedByStorage else { return }
-        ask("Apagar os dados do app?", "Remove tarefas, conversas, memórias, projetos, rotinas, preferências e a chave local. Eventos e lembretes já criados no iPhone serão mantidos.",
+        ask("Apagar os dados do app?", "Remove todos os registros, inclusive Planner, perfil físico, finanças e credenciais locais. Eventos e lembretes já salvos no iPhone e autorizações nas contas externas serão mantidos.",
             action: "Apagar tudo", destructive: true) { [weak self] in
             guard let self else { return }
             self.stopAll()
@@ -309,9 +309,12 @@ enum WorkKind: String { case thinking = "Pensando", searching = "Pesquisando", e
             do {
                 try self.vault.erase()
                 self.keyAvailable = false
+                let appID = Bundle.main.bundleIdentifier ?? "app.jarvis.local"
+                try KeyVault(service: appID + ".home").erase()
+                try KeyVault(service: appID + ".spotify").erase()
                 self.apple.removeNotices()
             } catch {
-                self.notify("Não consegui apagar a chave. Os registros foram mantidos.", warning: true)
+                self.notify("Não consegui excluir todas as credenciais. Os registros foram mantidos. Tente novamente com o iPhone desbloqueado.", warning: true)
                 return
             }
             #endif

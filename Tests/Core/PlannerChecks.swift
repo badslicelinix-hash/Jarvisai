@@ -107,6 +107,37 @@ extension CoreChecks {
     }
 
     mutating func extensionSuite() throws {
+        #if !JARVIS_NO_SPOTIFY
+        let nonce = String(repeating: "n", count: 40)
+        let publicID = String(repeating: "2", count: 32)
+        let challenge = String(repeating: "x", count: 43)
+        let entry = try SpotifyContract.login(clientID: publicID, nonce: nonce, challenge: challenge, controls: false)
+        let params = URLComponents(url: entry, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        check("OAuth sem escopos de controle por padrão", !params.contains { $0.name == "scope" })
+        check("OAuth com PKCE", params.contains { $0.name == "code_challenge_method" && $0.value == "S256" })
+        let callback = SpotifyContract.callback + "?state=" + nonce + "&code=sample"
+        guard let good = URL(string: callback), let repeated = URL(string: callback + "&state=" + nonce),
+              let denied = URL(string: callback + "&error=denied") else { throw AssistantError.invalidState }
+        check("retorno OAuth validado", try SpotifyContract.exchangeCode(good, nonce: nonce) == "sample")
+        for invalid in [repeated, denied] {
+            fails("OAuth ambíguo ou negado", .unauthorized) { _ = try SpotifyContract.exchangeCode(invalid, nonce: nonce) }
+        }
+        fails("estado OAuth inválido", .unauthorized) { _ = try SpotifyContract.exchangeCode(good, nonce: "outro") }
+        let hits = Data(#"{"tracks":{"items":[null,{"name":"A","external_urls":{"spotify":"https://open.spotify.com/track/123"}},{"name":"B","external_urls":{"spotify":"https://example.org/track/4"}},{"name":"A","external_urls":{"spotify":"https://open.spotify.com/track/123"}}]}}"#.utf8)
+        let catalog = try SpotifyContract.results(hits, category: .track)
+        check("somente links oficiais únicos", catalog.count == 1 && catalog.first?.title == "A")
+        check("sem Spotify na sessão privada", Policy.decision(.spotify, preferences: Preferences(), privateMode: true) == .deny)
+        #else
+        check("Spotify indisponível", !Tool.available.contains(.spotify))
+        #endif
+        let pages = Data(#"{"pages":[{"key":"Teste_um","title":"Teste","excerpt":"<b>Uma</b> frase."}]}"#.utf8)
+        let wiki = try ResearchDecoder.decode(pages, role: .background, date: Date())
+        check("limpeza de trecho", wiki.first?.excerpt == "Uma frase.")
+        check("link PT verificado", wiki.first?.source.link == "https://pt.wikipedia.org/wiki/Teste_um")
+        let articles = Data(#"{"message":{"items":[{"DOI":"10.0000/exemplo","title":["Teste"],"publisher":"Editora","published":{"date-parts":[[2025]]}},{"DOI":"inválido","title":["Outro"]}]}}"#.utf8)
+        let refs = try ResearchDecoder.decode(articles, role: .sources, date: Date())
+        check("DOI com ano de publicação", refs.count == 1 && refs.first?.excerpt == "Editora · 2025")
+        fails("formato inesperado", .malformed) { _ = try ResearchDecoder.decode(pages, role: .sources, date: Date()) }
         let csv = "Data,Valor,Identificador,Descrição\n01/12/2026,1500.00,x,Receita\n02/12/2026,-22.10,y,\"Loja, Centro\""
         let rows = try StatementReader.rows(csv)
         check("importar conta", rows.count == 2 && rows[1].title == "Loja, Centro" && rows[1].cents == -2210)

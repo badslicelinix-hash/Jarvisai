@@ -31,6 +31,13 @@ enum Tool: String, CaseIterable, Codable, Identifiable {
     case events, reminders, maps, notify, gemini, geminiLive, ocr, analyzeFile, research, localVoice, checkKey
     case planner, fitness, finance, lights, location, appearance, spotify, profile
     var id: String { rawValue }
+    static var available: [Tool] {
+        #if JARVIS_NO_SPOTIFY
+        return allCases.filter { $0 != .spotify }
+        #else
+        return allCases
+        #endif
+    }
     var descriptor: Skill {
         switch self {
         case .overview: return Skill("Resumo do dia", "Data", "Contagem de pendências e projetos", "Ler a base local")
@@ -93,6 +100,9 @@ enum Policy {
 
     static func decision(_ tool: Tool, agent: Agent? = nil, preferences p: Preferences,
                          privateMode: Bool, compound: Bool = false, reviewed: Bool = false) -> Decision {
+        #if JARVIS_NO_SPOTIFY
+        if tool == .spotify { return .deny }
+        #endif
         guard agent?.capabilities.contains(tool) != false, !p.disabled.contains(tool) else { return .deny }
         if privateMode && tool.descriptor.risk == .external { return .deny }
         if privateMode && [.notify, .location].contains(tool) { return .deny }
